@@ -1,0 +1,105 @@
+# =========================================
+# Python
+# =========================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.env/
+.venv/
+
+# Jupyter Notebook (caso futuro)
+.ipynb_checkpoints/
+
+# PyInstaller / build / distribuições
+build/
+dist/
+*.spec
+
+# Ferramentas de empacotamento
+*.egg-info/
+.eggs/
+
+# Logs de execução e temporários
+*.log
+*.tmp
+*.temp
+*.bak
+
+# Arquivos gerados por testes ou execução da CLI
+saida*.txt
+saida*.json
+saida*.jsonl
+
+# =========================================
+# Projeto SIEM – Diretórios de Dados
+# =========================================
+
+# Logs reais ou de teste
+data/raw_logs/
+data/ingested/
+data/normalized/
+data/processed/
+data/output/
+
+# Se quiser manter apenas logs de exemplo, ignore tudo exceto os arquivos .log do diretório example
+# Exemplo opcional:
+# !data/raw_logs/examples/*.log
+
+# =========================================
+# IDEs / Editores
+# =========================================
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# PyCharm
+.idea/
+
+# =========================================
+# Sistemas Operacionais
+# =========================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# =========================================
+# Ferramentas de análise
+# =========================================
+
+# Coverage
+htmlcov/
+.coverage
+.coverage.*
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+
+# Pyre
+.pyre/
+
+# Bandit
+.bandit/
+
+# pylint
+pylint.log
+
+# =========================================
+# Docker (caso use futuramente)
+# =========================================
+docker-compose.override.yml
+.env.docker
