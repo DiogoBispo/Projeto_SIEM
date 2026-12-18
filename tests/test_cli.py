@@ -218,3 +218,54 @@ def test_filtro_severity_sem_diferenciar_maiusculas(value):
 def test_filtro_severity_invalida():
     r = run_cli("--file", fx("mixed.log"), "--severity", "urgente")
     assert r.returncode == 2
+
+
+# Etapa 4 — detecção
+def test_detect_sem_arquivo_manda_so_alertas_para_stdout():
+    r = run_cli("--file", "data/ssh_bruteforce_example.log", "--year", "2025", "--detect")
+    assert r.returncode == 0
+    alerts = jsonl(r)
+    assert [a["event"]["kind"] for a in alerts] == ["alert", "alert"]
+    assert "alertas: 2" in r.stderr
+
+
+def test_detect_com_arquivo_mantem_eventos_no_stdout(tmp_path):
+    out = tmp_path / "alertas.jsonl"
+    r = run_cli("--file", "data/ssh_bruteforce_example.log", "--year", "2025",
+                "--format", "jsonl", "--detect", str(out))
+    assert r.returncode == 0
+    assert len(jsonl(r)) == 18  # eventos
+    alerts = [json.loads(l) for l in out.read_text().splitlines()]
+    assert {a["rule"]["id"] for a in alerts} == {"ssh_bruteforce", "ssh_password_spraying"}
+
+
+def test_detect_ignora_filtros_de_saida(tmp_path):
+    # O filtro --ip limita os eventos impressos, mas as regras veem todos.
+    out = tmp_path / "alertas.jsonl"
+    r = run_cli("--file", "data/ssh_bruteforce_example.log", "--year", "2025", "--format", "jsonl",
+                "--ip", "192.0.2.30", "--detect", str(out))
+    assert len(jsonl(r)) == 3
+    assert len(out.read_text().splitlines()) == 2
+
+
+def test_detect_parametros_pela_cli():
+    r = run_cli("--file", "data/ssh_bruteforce_example.log", "--year", "2025", "--detect",
+                "--bf-threshold", "10")
+    assert [a["rule"]["id"] for a in jsonl(r)] == ["ssh_password_spraying"]
+
+
+def test_detect_parametro_invalido():
+    r = run_cli("--file", "data/ssh_bruteforce_example.log", "--detect", "--bf-threshold", "1")
+    assert r.returncode == 2
+    assert "Traceback" not in r.stderr
+
+
+def test_detect_destino_invalido():
+    r = run_cli("--file", "data/ssh_bruteforce_example.log", "--detect", "tests")
+    assert r.returncode == 1
+    assert "não foi possível gravar os alertas" in r.stderr
+
+
+def test_sem_detect_nao_ha_contagem_de_alertas():
+    r = run_cli("--file", "data/ssh_bruteforce_example.log")
+    assert "alertas" not in r.stderr
