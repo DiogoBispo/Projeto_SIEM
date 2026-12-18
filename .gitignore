@@ -109,3 +109,6 @@ pylint.log
 # =========================================
 docker-compose.override.yml
 .env.docker
+
+# Roteiro de revisão local (não versionado)
+/checagem.md
