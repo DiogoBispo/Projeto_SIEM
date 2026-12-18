@@ -24,6 +24,8 @@ produção: não há armazenamento, busca indexada nem interface web.
 - Filtros por nível, IP de origem e caminho HTTP.
 - Contagem de linhas processadas, desconhecidas e inválidas, mais o modo `--strict`.
 - Erros de entrada com mensagem clara e código de saída, sem traceback.
+- Detecção de força bruta e password spraying em SSH (`--detect`), com motor de janela
+  temporal em memória e regra documentada em formato Sigma.
 - Testes automatizados (pytest) e CI no GitHub Actions (Python 3.9 e 3.12).
 
 ### Protótipo com dados sintéticos
@@ -37,8 +39,6 @@ produção: não há armazenamento, busca indexada nem interface web.
   `message`/`msg`, `ip`, `user`, `duration_ms`) e não um esquema específico.
 
 ### Planejado
-- Primeira regra de correlação: força bruta e password spraying em SSH, com a regra
-  documentada em formato Sigma.
 - Outros itens (CloudTrail, telemetria de processos, laboratório, API, dashboards):
   veja [docs/roadmap.md](docs/roadmap.md).
 
@@ -146,12 +146,52 @@ interpretada, como um JSON quebrado ou uma data impossível. Linhas inválidas r
 python3 cli.py --file data/json_example2.log --strict
 ```
 
+### Detecção: força bruta e password spraying SSH
+
+`--detect` roda as regras sobre **todos** os eventos do arquivo (os filtros de saída não
+afetam a detecção) e gera os alertas em JSONL, separados dos eventos.
+
+```bash
+# Só os alertas, no stdout
+python3 cli.py --file data/ssh_bruteforce_example.log --year 2025 --detect
+
+# Eventos no stdout e alertas em arquivo
+python3 cli.py --file data/ssh_bruteforce_example.log --year 2025 --format jsonl --detect alertas.jsonl > eventos.jsonl
+
+# Limiares próprios
+python3 cli.py --file data/ssh_bruteforce_example.log --year 2025 --detect --bf-threshold 10 --bf-window 2
+```
+
+| Regra | Dispara quando | Padrão | ATT&CK | Nível |
+|---|---|---|---|---|
+| `ssh_bruteforce` | N falhas SSH do mesmo `source.ip` em X minutos | 5 em 5 min (`--bf-threshold`, `--bf-window`) | T1110.001 | medium |
+| `ssh_password_spraying` | N usuários distintos com falha, do mesmo `source.ip`, em X minutos | 5 em 15 min (`--spray-users`, `--spray-window`) | T1110.003 | medium |
+| `ssh_bruteforce_success` | login aceito do mesmo IP durante o incidente ou até a janela depois | eleva o alerta acima | T1110 / T1078 | **high** |
+
+Uma rajada contínua gera **um** alerta, com contagem, janela, IPs, usuários, hosts,
+primeiro e último evento e os ids das linhas de origem (`siem.alert.source_event_ids`,
+no formato `arquivo:linha`) para a triagem. Abaixo, o resumo do stderr e a regra, o
+nível e o `message` de cada alerta, extraídos da saída real do primeiro comando. No
+arquivo de exemplo, as duas falhas da alice seguidas de login não geram alerta:
+
+```text
+[resumo] processadas: 18 | desconhecidas: 0 | inválidas: 0 | alertas: 2
+ssh_bruteforce high | 6 falhas de autenticação SSH de 203.0.113.15 em 40s (2 usuário(s): admin, root) seguidas de login bem-sucedido como root
+ssh_password_spraying medium | 6 falhas de autenticação SSH de 198.51.100.77 em 10min00s (6 usuário(s): deploy, guest, oracle, postgres, test, ubuntu)
+```
+
+A regra oficial está em [detections/rules/ssh_bruteforce.yml](detections/rules/ssh_bruteforce.yml),
+em formato Sigma (com regras de correlação). **O projeto não traduz Sigma:** o YAML
+documenta a regra (lógica, falsos positivos, justificativa ATT&CK), e a lógica roda em
+[detections/ssh_bruteforce.py](detections/ssh_bruteforce.py). Um teste verifica se os
+limiares, as janelas e os níveis dos dois batem.
+
 ### Códigos de saída
 
 | Código | Significado |
 |---|---|
 | 0 | Sucesso |
-| 1 | Erro de entrada: arquivo inexistente, diretório, sem permissão ou vazio |
+| 1 | Erro de entrada: arquivo inexistente, diretório, sem permissão ou vazio; ou falha ao gravar os alertas |
 | 2 | Uso incorreto (opção inválida ou ausente) |
 | 3 | `--strict` e linha inválida encontrada |
 
@@ -579,6 +619,7 @@ arquivo → Loader → Identifier → Parser → Normalizer → filtros → saí
 | [core/pipeline.py](core/pipeline.py) | Junta identifier, parser e normalizer, e classifica a linha |
 | [data/](data/) | Logs de exemplo sintéticos e saídas esperadas em `data/expected/` |
 | [tests/](tests/) | Testes pytest e fixtures |
+| [detections/](detections/) | Motor de janela temporal (`engine.py`), regra SSH e regra Sigma em `rules/` |
 | [docs/roadmap.md](docs/roadmap.md) | O que está fora do escopo atual |
 
 ---
