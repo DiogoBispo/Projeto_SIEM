@@ -26,7 +26,7 @@ produção: não há armazenamento, busca indexada nem interface web.
 - Erros de entrada com mensagem clara e código de saída, sem traceback.
 - Detecção de força bruta e password spraying em SSH (`--detect`), com motor de janela
   temporal em memória e regra documentada em formato Sigma.
-- Testes automatizados (pytest) e CI no GitHub Actions (Python 3.9 e 3.12).
+- Testes automatizados (pytest) e CI no GitHub Actions (Python 3.10 e 3.14).
 
 ### Protótipo com dados sintéticos
 - **Todos os logs de `data/` e `tests/fixtures/` são sintéticos** e usam IPs reservados
@@ -46,7 +46,7 @@ produção: não há armazenamento, busca indexada nem interface web.
 
 ## Instalação
 
-Requisitos: Python 3.9 ou mais recente.
+Requisitos: Python 3.10 ou mais recente.
 
 ```bash
 git clone https://github.com/DiogoBispo/Projeto_SIEM.git
