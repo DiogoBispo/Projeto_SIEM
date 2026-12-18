@@ -24,6 +24,9 @@ dist/
 
 # Logs de execução e temporários
 *.log
+# ...exceto fixtures de teste versionadas
+!tests/fixtures/*.log
+!data/*.log
 *.tmp
 *.temp
 *.bak
@@ -32,6 +35,9 @@ dist/
 saida*.txt
 saida*.json
 saida*.jsonl
+# Saídas da CLI geradas na raiz (ex.: apache_events.jsonl do README)
+/*.jsonl
+/*.json
 
 # =========================================
 # Projeto SIEM – Diretórios de Dados

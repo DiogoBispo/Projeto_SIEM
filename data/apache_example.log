@@ -1,0 +1,7 @@
+192.0.2.10 - - [10/Dec/2024:10:20:30 -0300] "GET /index.html HTTP/1.1" 200 532 "-" "Mozilla/5.0"
+192.0.2.11 - - [10/Dec/2024:10:20:31 -0300] "POST /login HTTP/1.1" 302 112 "https://www.example.com/" "Mozilla/5.0"
+192.0.2.12 - - [10/Dec/2024:10:20:32 -0300] "GET /admin HTTP/1.1" 403 214 "-" "Mozilla/5.0"
+198.51.100.23 - - [10/Dec/2024:10:20:35 -0300] "GET /wp-login.php HTTP/1.1" 404 196 "-" "sqlmap-scanner/1.7"
+198.51.100.23 - - [10/Dec/2024:10:20:36 -0300] "GET /admin/config HTTP/1.1" 403 214 "-" "curl/8.4.0"
+192.0.2.10 - bob [10/Dec/2024:10:21:02 -0300] "GET /api/orders HTTP/1.1" 500 87 "-" "Mozilla/5.0"
+203.0.113.50 - - [10/Dec/2024:10:21:10 -0300] "GET /assets/js/app.js HTTP/1.1" 200 10240 "https://www.example.com/" "Googlebot/2.1"
