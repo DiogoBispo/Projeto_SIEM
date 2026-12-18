@@ -32,6 +32,9 @@ dist/
 saida*.txt
 saida*.json
 saida*.jsonl
+# Saídas da CLI geradas na raiz (ex.: apache_events.jsonl do README)
+/*.jsonl
+/*.json
 
 # =========================================
 # Projeto SIEM – Diretórios de Dados
