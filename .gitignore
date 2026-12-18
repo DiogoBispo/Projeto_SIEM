@@ -26,6 +26,7 @@ dist/
 *.log
 # ...exceto fixtures de teste versionadas
 !tests/fixtures/*.log
+!data/*.log
 *.tmp
 *.temp
 *.bak
