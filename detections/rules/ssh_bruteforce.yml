@@ -1,0 +1,169 @@
+# Força bruta e password spraying em SSH, no formato Sigma
+# (regras base + regras de correlação, especificação Sigma v2).
+#
+# STATUS DE IMPLEMENTAÇÃO (leia antes de usar)
+# - Este projeto NÃO tem tradutor Sigma. Este arquivo é a documentação oficial
+#   da regra. A lógica executada está em detections/ssh_bruteforce.py.
+# - tests/test_detections.py verifica se limiares, janelas, níveis e técnicas
+#   ATT&CK deste arquivo batem com os valores padrão do código. Mudou aqui?
+#   Mude lá também, e vice-versa.
+# - Os nomes de campo seguem o esquema ECS produzido por core/normalizer.py,
+#   e não a taxonomia padrão do Sigma. Um backend real (pySigma) exigiria um
+#   pipeline de mapeamento de campos.
+#
+# MAPEAMENTO ATT&CK (justificativa)
+# - T1110.001 Password Guessing: muitas tentativas contra uma ou poucas contas
+#   a partir da mesma origem. É o que a correlação event_count por source.ip
+#   observa.
+# - T1110.003 Password Spraying: poucas senhas contra muitas contas, devagar,
+#   para não bloquear contas. É o que a value_count de user.name por source.ip
+#   observa, com janela mais longa.
+# - Limitação: o log não mostra as senhas. A separação entre as duas técnicas é
+#   uma heurística baseada no número de usuários distintos. Credential stuffing
+#   (T1110.004) produz o mesmo padrão e não é distinguível só com auth.log.
+
+title: Falha de autenticação SSH
+id: ff740521-968b-4ddd-8996-6bb561156562
+name: ssh_auth_failure
+status: experimental
+description: >
+  Falha de login no sshd (Failed password/publickey), já normalizada para ECS.
+  Sozinha não é alerta; serve de base para as correlações abaixo.
+author: Projeto SIEM
+date: 2026-12-18
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    event.dataset: system.auth
+    process.name: sshd
+    event.category: authentication
+    event.outcome: failure
+  condition: selection
+fields:
+  - source.ip
+  - user.name
+  - host.name
+falsepositives:
+  - Usuário legítimo errando a senha
+level: low
+---
+title: Login SSH bem-sucedido
+id: e389aac8-4927-4d08-b383-6f3bfd51fa97
+name: ssh_auth_success
+status: experimental
+description: Login aceito no sshd (Accepted password/publickey), já normalizado para ECS.
+author: Projeto SIEM
+date: 2026-12-18
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    event.dataset: system.auth
+    process.name: sshd
+    event.category: authentication
+    event.outcome: success
+  condition: selection
+fields:
+  - source.ip
+  - user.name
+  - host.name
+falsepositives:
+  - Todo login legítimo (regra informativa)
+level: informational
+---
+title: Força bruta SSH - muitas falhas do mesmo IP
+id: 7703557a-2fbb-4860-8ea8-21a97f289d5d
+name: ssh_bruteforce
+status: experimental
+description: >
+  N ou mais falhas de autenticação SSH vindas do mesmo source.ip dentro de X
+  minutos (padrão: 5 em 5 minutos; configurável na CLI por --bf-threshold e
+  --bf-window).
+author: Projeto SIEM
+date: 2026-12-18
+references:
+  - https://attack.mitre.org/techniques/T1110/001/
+tags:
+  - attack.credential-access
+  - attack.t1110.001
+correlation:
+  type: event_count
+  rules:
+    - ssh_auth_failure
+  group-by:
+    - source.ip
+  timespan: 5m
+  condition:
+    gte: 5
+falsepositives:
+  - Scanner de vulnerabilidades autorizado
+  - Automação (Ansible, CI, monitoração) com credencial expirada tentando em loop
+  - Vários usuários atrás do mesmo NAT/VPN errando a senha ao mesmo tempo
+level: medium
+---
+title: Password spraying SSH - muitos usuários do mesmo IP
+id: f9cea07e-00ac-442e-81d0-b71a01833e64
+name: ssh_password_spraying
+status: experimental
+description: >
+  O mesmo source.ip falha a autenticação SSH com N ou mais usuários distintos
+  dentro de X minutos (padrão: 5 usuários em 15 minutos; configurável por
+  --spray-users e --spray-window). A janela é mais longa que a da força bruta
+  porque o spraying costuma ser lento de propósito.
+author: Projeto SIEM
+date: 2026-12-18
+references:
+  - https://attack.mitre.org/techniques/T1110/003/
+tags:
+  - attack.credential-access
+  - attack.t1110.003
+correlation:
+  type: value_count
+  rules:
+    - ssh_auth_failure
+  group-by:
+    - source.ip
+  timespan: 15m
+  condition:
+    field: user.name
+    gte: 5
+falsepositives:
+  - Servidor de salto (bastion) ou NAT por onde passam muitos usuários
+  - Ferramenta de inventário testando várias contas de serviço
+level: medium
+---
+title: Login SSH bem-sucedido após força bruta
+id: 57d675ea-dc3f-4c1d-ad56-f0994721c443
+name: ssh_bruteforce_success
+status: experimental
+description: >
+  Login aceito do mesmo source.ip durante um incidente de força bruta ou até X
+  minutos depois do último evento dele (mesma janela da regra de origem). Pode
+  indicar que uma credencial foi adivinhada.
+  Implementação: em vez de gerar um terceiro alerta, o código ELEVA o alerta de
+  origem para nível high e anexa os logins como evidência
+  (siem.alert.successful_logins). A mesma elevação vale para incidentes de
+  ssh_password_spraying.
+author: Projeto SIEM
+date: 2026-12-18
+references:
+  - https://attack.mitre.org/techniques/T1110/
+tags:
+  - attack.credential-access
+  - attack.initial-access
+  - attack.t1110.001
+  - attack.t1078
+correlation:
+  type: temporal_ordered
+  rules:
+    - ssh_bruteforce
+    - ssh_auth_success
+  group-by:
+    - source.ip
+  timespan: 5m
+falsepositives:
+  - O próprio dono da conta errando a senha várias vezes antes de acertar
+level: high
