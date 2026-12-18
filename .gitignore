@@ -24,6 +24,8 @@ dist/
 
 # Logs de execução e temporários
 *.log
+# ...exceto fixtures de teste versionadas
+!tests/fixtures/*.log
 *.tmp
 *.temp
 *.bak

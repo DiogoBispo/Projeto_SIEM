@@ -1,0 +1,6 @@
+192.0.2.10 - - [10/Dec/2024:10:20:32 -0300] "GET /admin HTTP/1.1" 403 214 "-" "Mozilla/5.0"
+2025-12-10 16:00:01 FW-Prod ALERT TCP 198.51.100.5:54321 -> 10.0.0.10:22 SSH Inbound (Port scan detected) (Rule-ID: R101) Bytes: 450 Pkts: 5
+Dec 10 10:30:22 server1 sshd[1024]: Failed password for invalid user admin from 203.0.113.10 port 53122 ssh2
+{"timestamp": "2025-12-10T16:03:01Z", "level": "ERROR", "service": "orders-api", "message": "connection pool exhausted", "ip": "192.0.2.20"}
+User JohnDoe performed login at 2025-01-01 10:20:00
+### 0000 garbage line ###

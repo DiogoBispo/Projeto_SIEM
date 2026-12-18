@@ -1,0 +1,1 @@
+Dec 10 10:31:00 server1 sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/bin/cat /etc/shadow

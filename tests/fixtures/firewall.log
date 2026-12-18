@@ -1,0 +1,2 @@
+2025-12-10 16:00:01 FW-Prod ALERT TCP 198.51.100.5:54321 -> 10.0.0.10:22 SSH Inbound (Port scan detected) (Rule-ID: R101) Bytes: 450 Pkts: 5
+2025-12-10 16:00:02 FW-Prod DENY TCP 198.51.100.6:40000 -> 10.0.0.10:80 HTTP Inbound (Rule-ID: R102) Bytes: 60 Pkts: 1

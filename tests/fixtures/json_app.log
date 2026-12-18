@@ -1,0 +1,1 @@
+{"timestamp": "2025-12-10T16:03:01Z", "level": "ERROR", "service": "orders-api", "message": "connection pool exhausted", "ip": "192.0.2.20", "user": "svc_orders", "duration_ms": 1500}
